@@ -6,25 +6,77 @@ import {
   elevatedRelaunchSentinel,
   prepareStartup,
   type PowerShellRequest,
+  type RelaunchSeams,
 } from "./launch.js";
 
-describe("relançamento no Windows Terminal", () => {
-  it("reabre quando a sessão não é elevada ou não pertence ao Windows Terminal", () => {
-    expect(decideRelaunch({ elevated: false, wtSession: "presente" })).toEqual({
-      status: "relaunch",
-    });
-    expect(decideRelaunch({ elevated: true, wtSession: undefined })).toEqual({
-      status: "relaunch",
-    });
-    expect(decideRelaunch({ elevated: true, wtSession: "presente" })).toEqual({
-      status: "ready",
-    });
+const system = {
+  elevated: true,
+  hostname: "ESTACAO-001",
+  membership: { kind: "workgroup" as const, name: "WORKGROUP" },
+  nativePowerShell: true,
+  windowsEdition: "Professional",
+};
+
+describe("relançamento pelo terminal padrão do Windows", () => {
+  it("solicita a elevação do próprio executável sem depender do Windows Terminal", async () => {
+    let inspected = false;
+    let request: PowerShellRequest | undefined;
+    const result = await prepareStartup(
+      {
+        arguments: ["configuração com espaço.json"],
+        executable: "C:\\Programa Arquivo\\admin-toolkit.exe",
+        platform: "win32",
+      },
+      {
+        inspect: async () => {
+          inspected = true;
+          return { status: "success", system };
+        },
+        spawnPowerShell: async (nextRequest) => {
+          request = nextRequest;
+          return { exitCode: 0, stderr: "" };
+        },
+      },
+    );
+
+    expect(result).toEqual({ status: "relaunched" });
+    expect(inspected).toBe(false);
+    expect(request?.executable).toBe("C:\\Programa Arquivo\\admin-toolkit.exe");
+    expect(request?.argumentList).toBe('"configuração com espaço.json" --__elevated-relaunch');
+    expect(request?.script).not.toContain("wt.exe");
+    expect(request?.script).toContain("Start-Process -FilePath $env:ADMIN_TOOLKIT_EXECUTABLE");
+  });
+
+  it("inspeciona e continua somente no processo relançado com elevação", async () => {
+    const result = await prepareStartup(
+      {
+        arguments: [elevatedRelaunchSentinel],
+        executable: "C:\\admin-toolkit.exe",
+        platform: "win32",
+      },
+      seamsForInspection(true),
+    );
+
+    expect(result).toEqual({ inspection: system, status: "ready" });
+  });
+
+  it("bloqueia um processo relançado que não recebeu elevação", async () => {
+    const result = await prepareStartup(
+      {
+        arguments: [elevatedRelaunchSentinel],
+        executable: "C:\\admin-toolkit.exe",
+        platform: "win32",
+      },
+      seamsForInspection(false),
+    );
+
+    expect(result).toMatchObject({ status: "blocked" });
   });
 
   it("não cria um ciclo após o sentinela privado", () => {
-    expect(decideRelaunch({ elevated: false, sentinela: true, wtSession: undefined })).toEqual({
-      status: "blocked",
-    });
+    expect(decideRelaunch({ elevated: true, sentinela: true })).toEqual({ status: "ready" });
+    expect(decideRelaunch({ elevated: false, sentinela: true })).toEqual({ status: "blocked" });
+    expect(decideRelaunch({ elevated: true })).toEqual({ status: "relaunch" });
     expect(elevatedRelaunchSentinel).toBe("--__elevated-relaunch");
   });
 
@@ -40,22 +92,10 @@ describe("relançamento no Windows Terminal", () => {
       {
         arguments: [],
         executable: "C:\\Programa Arquivo\\admin-toolkit.exe",
-        localAppData: "C:\\Users\\teste\\AppData\\Local",
         platform: "win32",
-        wtSession: undefined,
       },
       {
-        fileExists: async () => true,
-        inspect: async () => ({
-          status: "success",
-          system: {
-            elevated: false,
-            hostname: "ESTACAO-001",
-            membership: { kind: "workgroup", name: "WORKGROUP" },
-            nativePowerShell: true,
-            windowsEdition: "Professional",
-          },
-        }),
+        inspect: async () => ({ status: "success", system }),
         spawnPowerShell: async (nextRequest) => {
           request = nextRequest;
           return { exitCode: 0, stderr: "" };
@@ -67,3 +107,12 @@ describe("relançamento no Windows Terminal", () => {
     expect(request?.script.endsWith("\n\n")).toBe(true);
   });
 });
+
+function seamsForInspection(elevated: boolean): RelaunchSeams {
+  return {
+    inspect: async () => ({ status: "success", system: { ...system, elevated } }),
+    spawnPowerShell: async () => {
+      throw new Error("O processo relançado não deve solicitar outra elevação.");
+    },
+  };
+}

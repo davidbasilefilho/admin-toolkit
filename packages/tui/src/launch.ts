@@ -1,5 +1,3 @@
-import { join } from "node:path";
-
 import { inspectSystem, type InspectionResult, type SystemInspection } from "@admin-toolkit/core";
 
 export const elevatedRelaunchSentinel = "--__elevated-relaunch";
@@ -14,13 +12,10 @@ export type StartupResult =
 export interface LaunchEnvironment {
   readonly arguments: readonly string[];
   readonly executable: string;
-  readonly localAppData: string | undefined;
   readonly platform: NodeJS.Platform;
-  readonly wtSession: string | undefined;
 }
 
 export interface RelaunchSeams {
-  readonly fileExists: (path: string) => Promise<boolean>;
   readonly inspect: () => Promise<InspectionResult>;
   readonly spawnPowerShell: (
     request: PowerShellRequest,
@@ -29,24 +24,19 @@ export interface RelaunchSeams {
 
 export interface PowerShellRequest {
   readonly argumentList: string;
+  readonly executable: string;
   readonly script: string;
-  readonly windowsTerminalPath: string;
 }
 
-/** Decide se o processo atual precisa ser hospedado em um Windows Terminal elevado. */
+/** Decide se o processo deve ser relançado ou pode continuar após a elevação. */
 export function decideRelaunch(input: {
   readonly elevated: boolean;
   readonly sentinela?: boolean;
-  readonly wtSession: string | undefined;
 }): RelaunchDecision {
   if (input.sentinela) {
-    return input.elevated && input.wtSession !== undefined
-      ? { status: "ready" }
-      : { status: "blocked" };
+    return input.elevated ? { status: "ready" } : { status: "blocked" };
   }
-  return input.elevated && input.wtSession !== undefined
-    ? { status: "ready" }
-    : { status: "relaunch" };
+  return { status: "relaunch" };
 }
 
 /** Constrói uma linha de comando com a regra de escape aceita por CommandLineToArgvW. */
@@ -54,13 +44,18 @@ export function buildWindowsCommandLine(argumentsList: readonly string[]): strin
   return argumentsList.map(quoteWindowsArgument).join(" ");
 }
 
-/** Inspeciona o sistema e relança o aplicativo em uma guia elevada quando necessário. */
+/** Relança o aplicativo pelo terminal padrão do Windows e inspeciona o processo elevado. */
 export async function prepareStartup(
   environment: LaunchEnvironment = currentEnvironment(),
   seams: RelaunchSeams = defaultSeams,
 ): Promise<StartupResult> {
   if (environment.platform !== "win32") {
     return { message: "Este aplicativo é compatível somente com o Windows.", status: "blocked" };
+  }
+
+  const sentinela = environment.arguments.includes(elevatedRelaunchSentinel);
+  if (!sentinela) {
+    return relaunchElevated(environment, seams);
   }
 
   let inspection: InspectionResult;
@@ -84,8 +79,7 @@ export async function prepareStartup(
 
   const decision = decideRelaunch({
     elevated: inspection.system.elevated,
-    sentinela: environment.arguments.includes(elevatedRelaunchSentinel),
-    wtSession: environment.wtSession,
+    sentinela,
   });
   if (decision.status === "ready") {
     return { inspection: inspection.system, status: "ready" };
@@ -93,39 +87,26 @@ export async function prepareStartup(
   if (decision.status === "blocked") {
     return {
       message:
-        "O relançamento elevado não foi concluído. Feche esta janela e execute novamente pelo Windows Terminal como administrador.",
+        "O relançamento não obteve privilégios de administrador. Feche esta janela e execute novamente.",
       status: "blocked",
     };
   }
-  if (environment.localAppData === undefined) {
-    return {
-      message: "Não foi possível localizar o Windows Terminal para iniciar uma sessão elevada.",
-      status: "blocked",
-    };
-  }
+  return { inspection: inspection.system, status: "ready" };
+}
 
-  const windowsTerminalPath = join(environment.localAppData, "Microsoft", "WindowsApps", "wt.exe");
-  if (!(await seams.fileExists(windowsTerminalPath))) {
-    return {
-      message: "O Windows Terminal não foi encontrado para iniciar uma sessão elevada.",
-      status: "blocked",
-    };
-  }
-
+async function relaunchElevated(
+  environment: LaunchEnvironment,
+  seams: RelaunchSeams,
+): Promise<StartupResult> {
   const argumentList = buildWindowsCommandLine([
-    "-w",
-    "new",
-    "new-tab",
-    "--",
-    environment.executable,
     ...environment.arguments,
     elevatedRelaunchSentinel,
   ]);
   try {
     const result = await seams.spawnPowerShell({
       argumentList,
+      executable: environment.executable,
       script: startProcessScript,
-      windowsTerminalPath,
     });
     if (result.exitCode === 0) {
       return { status: "relaunched" };
@@ -143,8 +124,7 @@ export async function prepareStartup(
   } catch (error: unknown) {
     return {
       details: errorMessage(error),
-      message:
-        "Não foi possível solicitar a elevação pelo Windows Terminal. A interface permanece bloqueada.",
+      message: "Não foi possível solicitar a elevação ao Windows. A interface permanece bloqueada.",
       status: "blocked",
     };
   }
@@ -154,7 +134,7 @@ const startProcessScript =
   [
     "$ErrorActionPreference = 'Stop'",
     "try {",
-    "  Start-Process -FilePath $env:ADMIN_TOOLKIT_WT_PATH -Verb RunAs -ArgumentList $env:ADMIN_TOOLKIT_WT_ARGUMENTS -ErrorAction Stop",
+    "  Start-Process -FilePath $env:ADMIN_TOOLKIT_EXECUTABLE -Verb RunAs -ArgumentList $env:ADMIN_TOOLKIT_ARGUMENTS -ErrorAction Stop",
     "  exit 0",
     "} catch {",
     "  [Console]::Error.WriteLine($_.Exception.Message)",
@@ -163,7 +143,6 @@ const startProcessScript =
   ].join("\n") + "\n\n";
 
 const defaultSeams: RelaunchSeams = {
-  fileExists: async (path) => Bun.file(path).exists(),
   inspect: inspectSystem,
   spawnPowerShell: async (request) => {
     const subprocess = Bun.spawn(
@@ -171,8 +150,8 @@ const defaultSeams: RelaunchSeams = {
       {
         env: {
           ...process.env,
-          ADMIN_TOOLKIT_WT_ARGUMENTS: request.argumentList,
-          ADMIN_TOOLKIT_WT_PATH: request.windowsTerminalPath,
+          ADMIN_TOOLKIT_ARGUMENTS: request.argumentList,
+          ADMIN_TOOLKIT_EXECUTABLE: request.executable,
         },
         stderr: "pipe",
         stdin: "pipe",
@@ -193,9 +172,7 @@ function currentEnvironment(): LaunchEnvironment {
   return {
     arguments: process.argv.slice(1),
     executable: process.execPath,
-    localAppData: process.env.LOCALAPPDATA,
     platform: process.platform,
-    wtSession: process.env.WT_SESSION,
   };
 }
 
