@@ -1,0 +1,24 @@
+{
+  "name": "@admin-toolkit/tui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun src/build.ts",
+    "check": "vp check --fix",
+    "compile": "bun src/build.ts --compile",
+    "dev": "bun --hot src/index.tsx",
+    "test": "bunx vitest run",
+    "verify": "bun src/verify.tsx"
+  },
+  "dependencies": {
+    "@admin-toolkit/core": "workspace:*",
+    "@opentui/core": "^0.2.16",
+    "@opentui/solid": "^0.2.16",
+    "solid-js": "1.9.12"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.14",
+    "vitest": "^4.0.18"
+  }
+}

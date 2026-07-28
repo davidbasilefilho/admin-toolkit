@@ -1,0 +1,62 @@
+name: Lançamento estável
+
+on:
+  push:
+    tags:
+      - v*
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Publicar lançamento estável
+    runs-on: windows-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Configurar ferramentas
+        uses: jdx/mise-action@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Instalar dependências
+        run: bun install --frozen-lockfile
+        shell: bash
+
+      - name: Verificar código
+        run: bunx --no-install vp check
+        shell: bash
+
+      - name: Executar testes
+        run: bun run test
+        shell: bash
+
+      - name: Compilar executáveis
+        run: bun run compile
+        shell: bash
+
+      - name: Verificar executáveis
+        run: |
+          test -s packages/tui/dist/admin-toolkit.exe
+          test -s packages/tui/dist/admin-toolkit-baseline.exe
+        shell: bash
+
+      - name: Criar lançamento estável
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            packages/tui/dist/admin-toolkit.exe \
+            packages/tui/dist/admin-toolkit-baseline.exe \
+            --verify-tag \
+            --generate-notes \
+            --title "$GITHUB_REF_NAME"
+        shell: bash

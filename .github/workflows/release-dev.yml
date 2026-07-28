@@ -1,0 +1,69 @@
+name: Lançamento de desenvolvimento
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-dev
+  cancel-in-progress: true
+
+jobs:
+  release:
+    name: Publicar desenvolvimento
+    runs-on: windows-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Configurar ferramentas
+        uses: jdx/mise-action@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Instalar dependências
+        run: bun install --frozen-lockfile
+        shell: bash
+
+      - name: Verificar código
+        run: bunx --no-install vp check
+        shell: bash
+
+      - name: Executar testes
+        run: bun run test
+        shell: bash
+
+      - name: Compilar executáveis
+        run: bun run compile
+        shell: bash
+
+      - name: Verificar executáveis
+        run: |
+          test -s packages/tui/dist/admin-toolkit.exe
+          test -s packages/tui/dist/admin-toolkit-baseline.exe
+        shell: bash
+
+      - name: Atualizar lançamento de desenvolvimento
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag -f dev "$GITHUB_SHA"
+          git push origin "refs/tags/dev" --force
+
+          if gh release view dev >/dev/null 2>&1; then
+            gh release edit dev --prerelease --title "Desenvolvimento" --latest=false
+          else
+            gh release create dev --verify-tag --prerelease --latest=false --title "Desenvolvimento" --notes ""
+          fi
+
+          gh release upload dev \
+            packages/tui/dist/admin-toolkit.exe \
+            packages/tui/dist/admin-toolkit-baseline.exe \
+            --clobber
+        shell: bash
