@@ -181,6 +181,21 @@ describe("esquemas e planejamento", () => {
 });
 
 describe("execução segura", () => {
+  it("termina a inspeção do PowerShell com uma linha em branco", async () => {
+    const runtime: CommandRuntime = {
+      async execute(request: CommandRequest): Promise<CommandOutcome> {
+        return request.stdin.endsWith("\n\n")
+          ? { exitCode: 0, stderr: "", stdout: JSON.stringify(workgroupSystem) }
+          : successfulOutcome;
+      },
+    };
+
+    await expect(createWindowsAdapter(runtime).inspect()).resolves.toEqual({
+      status: "success",
+      system: workgroupSystem,
+    });
+  });
+
   it("consulta a edição do Windows no caminho de Registro válido", async () => {
     const calls: CommandRequest[] = [];
     const runtime: CommandRuntime = {

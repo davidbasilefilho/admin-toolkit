@@ -100,7 +100,7 @@ export class WindowsSystemAdapter implements SystemAdapter {
     return this.runtime.execute({
       args: powerShellArguments,
       executable: "powershell.exe",
-      stdin: script,
+      stdin: `${script}\n\n`,
     });
   }
 }
