@@ -39,7 +39,8 @@ if (compile && !internalBaselineCompile && results.every((result) => result.succ
 
 async function buildBaselineExecutable() {
   const temporaryDirectory = await mkdtemp(join(tmpdir(), "admin-toolkit-bun-"));
-  const archivePath = join(temporaryDirectory, "bun-windows-x64-baseline.zip");
+  const archiveName = "bun-windows-x64-baseline.zip";
+  const archivePath = join(temporaryDirectory, archiveName);
   const baselineBunPath = join(temporaryDirectory, "bun-windows-x64-baseline", "bun.exe");
 
   try {
@@ -52,7 +53,7 @@ async function buildBaselineExecutable() {
     }
 
     await Bun.write(archivePath, response);
-    await runCommand(["tar.exe", "-xf", archivePath, "-C", temporaryDirectory]);
+    await runCommand(["tar.exe", "-xf", archiveName], temporaryDirectory);
 
     if (!(await Bun.file(baselineBunPath).exists())) {
       throw new Error("O executável Bun baseline não foi encontrado após a extração.");
@@ -69,9 +70,10 @@ async function buildBaselineExecutable() {
   }
 }
 
-async function runCommand(command: string[]) {
+async function runCommand(command: string[], cwd?: string) {
   let subprocessError: string | undefined;
   const subprocess = Bun.spawn(command, {
+    ...(cwd === undefined ? {} : { cwd }),
     onExit(_subprocess, _exitCode, _signalCode, error) {
       subprocessError = error?.message;
     },
