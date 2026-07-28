@@ -8,16 +8,19 @@ const buildOptions = {
 };
 
 const results = compile
-  ? await Promise.all([
-      Bun.build({ ...buildOptions, compile: { outfile: "./dist/admin-toolkit.exe" } }),
-      Bun.build({
+  ? [
+      await Bun.build({
+        ...buildOptions,
+        compile: { outfile: "./dist/admin-toolkit.exe", target: "bun-windows-x64" },
+      }),
+      await Bun.build({
         ...buildOptions,
         compile: {
           outfile: "./dist/admin-toolkit-baseline.exe",
           target: "bun-windows-x64-baseline",
         },
       }),
-    ])
+    ]
   : [await Bun.build({ ...buildOptions, outdir: "./dist", target: "bun" })];
 
 for (const result of results) {
