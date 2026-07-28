@@ -44,6 +44,20 @@ async function buildBaselineExecutable() {
   const baselineBunPath = join(temporaryDirectory, "bun-windows-x64-baseline", "bun.exe");
 
   try {
+    if (process.platform !== "win32") {
+      throw new Error("A compilação baseline exige o Windows.");
+    }
+
+    const systemRoot = process.env.SystemRoot;
+    if (!systemRoot) {
+      throw new Error("A variável de ambiente SystemRoot não está definida.");
+    }
+
+    const windowsTarPath = join(systemRoot, "System32", "tar.exe");
+    if (!(await Bun.file(windowsTarPath).exists())) {
+      throw new Error("O executável tar.exe integrado ao Windows não foi encontrado.");
+    }
+
     const response = await fetch(
       `https://github.com/oven-sh/bun/releases/download/bun-v${Bun.version}/bun-windows-x64-baseline.zip`,
     );
@@ -53,7 +67,7 @@ async function buildBaselineExecutable() {
     }
 
     await Bun.write(archivePath, response);
-    await runCommand(["tar.exe", "-xf", archiveName], temporaryDirectory);
+    await runCommand([windowsTarPath, "-xf", archiveName], temporaryDirectory);
 
     if (!(await Bun.file(baselineBunPath).exists())) {
       throw new Error("O executável Bun baseline não foi encontrado após a extração.");
