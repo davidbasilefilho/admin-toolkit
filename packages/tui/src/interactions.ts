@@ -14,6 +14,44 @@ export interface TableField {
   readonly operation: OperationKey;
 }
 
+export interface OperationRow {
+  readonly currentValue: string;
+  readonly operation: OperationKey;
+  readonly summary: string;
+}
+
+/** Cria as quatro linhas selecionáveis da tela inicial, sem expor segredos. */
+export function operationRows(
+  configuration: ToolkitConfiguration,
+  system: SystemInspection | undefined,
+): readonly OperationRow[] {
+  return [
+    {
+      currentValue: system?.hostname ?? "—",
+      operation: "hostname",
+      summary: configuration.hostname.name || system?.hostname || "Defina o novo nome",
+    },
+    {
+      currentValue: system?.membership.name ?? "—",
+      operation: "membership",
+      summary: configuration.membership.target.name || "Defina o domínio de destino",
+    },
+    {
+      currentValue: configuration.localPassword.username || "—",
+      operation: "localPassword",
+      summary: configuration.localPassword.username || "Selecione a conta local",
+    },
+    {
+      currentValue: configuration.standardUser.username || "—",
+      operation: "standardUser",
+      summary:
+        configuration.standardUser.fullName ||
+        configuration.standardUser.username ||
+        "Configure a conta padrão",
+    },
+  ];
+}
+
 /** Lista todos os campos editáveis que devem aparecer na tabela atual. */
 export function fieldsForTable(
   configuration: ToolkitConfiguration,
@@ -51,7 +89,7 @@ export function fieldsForOperation(
 ): readonly EditableField[] {
   switch (operation) {
     case "hostname":
-      return requiresCurrentDomainCredential(configuration, system)
+      return system?.membership.kind === "domain"
         ? [
             "hostname.name",
             "membership.currentDomainCredential.username",
@@ -60,7 +98,10 @@ export function fieldsForOperation(
         : ["hostname.name"];
     case "membership":
       const currentDomainFields: readonly EditableField[] = requiresCurrentDomainCredential(
-        configuration,
+        {
+          ...configuration,
+          membership: { ...configuration.membership, enabled: true },
+        },
         system,
       )
         ? [

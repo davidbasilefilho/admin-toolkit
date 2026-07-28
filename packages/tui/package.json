@@ -13,8 +13,10 @@
   },
   "dependencies": {
     "@admin-toolkit/core": "workspace:*",
-    "@opentui/core": "^0.2.16",
-    "@opentui/solid": "^0.2.16",
+    "@opentui/core": "^0.4.3",
+    "@opentui/solid": "^0.4.3",
+    "@tuiparts/solid": "^0.0.5",
+    "opentui-spinner": "^0.0.7",
     "solid-js": "1.9.12"
   },
   "devDependencies": {

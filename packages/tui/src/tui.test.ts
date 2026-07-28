@@ -5,6 +5,7 @@ import {
   fieldsForOperation,
   fieldsForTable,
   nextField,
+  operationRows,
   reducePasswordInput,
 } from "./interactions.js";
 import { getLayoutMode } from "./layout.js";
@@ -12,6 +13,7 @@ import { messages } from "./messages.js";
 import {
   clearSensitiveState,
   createInitialState,
+  moveOperation,
   previewSteps,
   reduceState,
   requiresCurrentDomainCredential,
@@ -129,6 +131,41 @@ describe("credencial do domínio atual", () => {
 });
 
 describe("interações de entrada", () => {
+  it("expõe exatamente quatro operações navegáveis e seus resumos", () => {
+    const state = createInitialState();
+    const rows = operationRows(state.configuration, workgroupSystem);
+
+    expect(rows.map((row) => row.operation)).toEqual([
+      "hostname",
+      "membership",
+      "localPassword",
+      "standardUser",
+    ]);
+    expect(rows).toHaveLength(4);
+    expect(moveOperation("hostname", -1)).toBe("standardUser");
+    expect(rows[0]?.summary).toContain("ESTACAO");
+  });
+
+  it("mapeia os campos do editor conforme a operação selecionada", () => {
+    const state = createInitialState();
+
+    expect(fieldsForOperation("hostname", state.configuration, workgroupSystem)).toEqual([
+      "hostname.name",
+    ]);
+    expect(fieldsForOperation("standardUser", state.configuration, workgroupSystem)).toEqual([
+      "standardUser.fullName",
+      "standardUser.username",
+      "standardUser.password",
+    ]);
+    expect(fieldsForOperation("membership", state.configuration, domainSystem)).toEqual([
+      "membership.target.name",
+      "membership.destinationCredential.username",
+      "membership.destinationCredential.password",
+      "membership.currentDomainCredential.username",
+      "membership.currentDomainCredential.password",
+    ]);
+  });
+
   it("lista cada campo aplicável em uma linha da tabela", () => {
     const fields = fieldsForTable(createInitialState().configuration, workgroupSystem);
 
