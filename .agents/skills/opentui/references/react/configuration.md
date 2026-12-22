@@ -106,6 +106,7 @@ my-tui-app/
 ```tsx
 import { createCliRenderer } from "@opentui/core";
 import { createRoot } from "@opentui/react";
+
 import { App } from "./App";
 
 const renderer = await createCliRenderer({
@@ -119,8 +120,8 @@ createRoot(renderer).render(<App />);
 
 ```tsx
 import { Header } from "./components/Header";
-import { Sidebar } from "./components/Sidebar";
 import { MainContent } from "./components/MainContent";
+import { Sidebar } from "./components/Sidebar";
 
 export function App() {
   return (

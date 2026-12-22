@@ -431,8 +431,8 @@ renderer.keyInput.on("paste", (event: PasteEvent) => {
 Solid provides a dedicated `usePaste` hook:
 
 ```tsx
-import { usePaste } from "@opentui/solid";
 import { decodePasteBytes } from "@opentui/core";
+import { usePaste } from "@opentui/solid";
 
 function App() {
   usePaste((event) => {

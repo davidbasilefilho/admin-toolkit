@@ -222,8 +222,8 @@ Subscribe to bracketed-paste events. `handler` receives a `PasteEvent` with raw
 renders.
 
 ```tsx
-import { usePaste } from "@opentui/react";
 import { decodePasteBytes } from "@opentui/core";
+import { usePaste } from "@opentui/react";
 
 function Editor() {
   usePaste((event) => {

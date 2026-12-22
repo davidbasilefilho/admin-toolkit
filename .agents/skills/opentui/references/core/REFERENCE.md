@@ -142,8 +142,8 @@ bun run build
 - **SSH** — serve a TUI over SSH with the `@opentui/ssh` package:
 
   ```typescript
-  import { createServer } from "@opentui/ssh";
   import { BoxRenderable, TextRenderable } from "@opentui/core";
+  import { createServer } from "@opentui/ssh";
 
   const server = createServer({
     hostKey: { path: "./host_key" }, // auto-generated on first run

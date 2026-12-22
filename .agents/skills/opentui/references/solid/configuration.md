@@ -113,6 +113,7 @@ my-tui-app/
 
 ```tsx
 import { render } from "@opentui/solid";
+
 import { App } from "./App";
 
 render(() => <App />);
@@ -122,8 +123,8 @@ render(() => <App />);
 
 ```tsx
 import { Header } from "./components/Header";
-import { Sidebar } from "./components/Sidebar";
 import { MainContent } from "./components/MainContent";
+import { Sidebar } from "./components/Sidebar";
 
 export function App() {
   return (
@@ -143,8 +144,8 @@ export function App() {
 ### render() Options
 
 ```tsx
-import { render } from "@opentui/solid";
 import { ConsolePosition } from "@opentui/core";
+import { render } from "@opentui/solid";
 
 render(() => <App />, {
   // Rendering
@@ -172,8 +173,8 @@ render(() => <App />, {
 ### Using Existing Renderer
 
 ```tsx
-import { render } from "@opentui/solid";
 import { createCliRenderer } from "@opentui/core";
+import { render } from "@opentui/solid";
 
 const renderer = await createCliRenderer({
   exitOnCtrlC: false,
