@@ -43,8 +43,9 @@ const testSetup = await createTestRenderer({
 
 ```typescript
 import { test, expect } from "bun:test";
-import { createTestRenderer } from "@opentui/core/testing";
+
 import { TextRenderable } from "@opentui/core";
+import { createTestRenderer } from "@opentui/core/testing";
 
 test("renders text", async () => {
   const testSetup = await createTestRenderer({
@@ -68,8 +69,9 @@ test("renders text", async () => {
 
 ```typescript
 import { test, expect, afterEach } from "bun:test";
-import { createTestRenderer } from "@opentui/core/testing";
+
 import { BoxRenderable, TextRenderable } from "@opentui/core";
+import { createTestRenderer } from "@opentui/core/testing";
 
 let testSetup: Awaited<ReturnType<typeof createTestRenderer>>;
 
@@ -168,6 +170,7 @@ This utility:
 
 ```tsx
 import { test, expect } from "bun:test";
+
 import { testRender } from "@opentui/react/test-utils";
 
 function Greeting({ name }: { name: string }) {
@@ -188,6 +191,7 @@ test("Greeting renders name", async () => {
 
 ```tsx
 import { test, expect, afterEach } from "bun:test";
+
 import { testRender } from "@opentui/react/test-utils";
 
 let testSetup: Awaited<ReturnType<typeof testRender>>;
@@ -217,8 +221,9 @@ test("component matches snapshot", async () => {
 
 ```tsx
 import { test, expect, afterEach } from "bun:test";
-import { useState } from "react";
+
 import { testRender } from "@opentui/react/test-utils";
+import { useState } from "react";
 
 let testSetup: Awaited<ReturnType<typeof testRender>>;
 
@@ -253,6 +258,7 @@ For multiple tests, use beforeEach/afterEach to manage the renderer lifecycle:
 
 ```tsx
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
+
 import { testRender } from "@opentui/react/test-utils";
 
 let testSetup: Awaited<ReturnType<typeof testRender>>;
@@ -310,6 +316,7 @@ Note: Unlike React, Solid's `testRender` takes a **function component** (not a J
 
 ```tsx
 import { test, expect } from "bun:test";
+
 import { testRender } from "@opentui/solid";
 
 function Greeting(props: { name: string }) {
@@ -330,6 +337,7 @@ test("Greeting renders name", async () => {
 
 ```tsx
 import { test, expect, afterEach } from "bun:test";
+
 import { testRender } from "@opentui/solid";
 
 let testSetup: Awaited<ReturnType<typeof testRender>>;
@@ -380,6 +388,7 @@ bun test --update-snapshots
 
 ```typescript
 import { test, expect, afterEach } from "bun:test";
+
 import { createTestRenderer } from "@opentui/core/testing";
 
 let testSetup: Awaited<ReturnType<typeof createTestRenderer>>;
@@ -422,8 +431,9 @@ test("responds to keyboard", async () => {
 
 ```typescript
 import { test, expect, afterEach } from "bun:test";
-import { createTestRenderer } from "@opentui/core/testing";
+
 import { InputRenderable } from "@opentui/core";
+import { createTestRenderer } from "@opentui/core/testing";
 
 let testSetup: Awaited<ReturnType<typeof createTestRenderer>>;
 
@@ -488,6 +498,7 @@ bun test --watch
 
 ```tsx
 import { test, expect, afterEach } from "bun:test";
+
 import { testRender } from "@opentui/react/test-utils";
 
 let testSetup: Awaited<ReturnType<typeof testRender>>;

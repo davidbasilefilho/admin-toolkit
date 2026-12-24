@@ -111,8 +111,8 @@ function ThemedBox() {
 ### Focus State
 
 ```tsx
-import { useState } from "react";
 import { useKeyboard } from "@opentui/react";
+import { useState } from "react";
 
 function FocusableForm() {
   const [focusIndex, setFocusIndex] = useState(0);
@@ -367,8 +367,8 @@ function DataDisplay() {
 ### Simple Animations
 
 ```tsx
-import { useState, useEffect } from "react";
 import { useTimeline } from "@opentui/react";
+import { useState, useEffect } from "react";
 
 function ProgressBar() {
   const [progress, setProgress] = useState(0);

@@ -135,8 +135,8 @@ function App() {
 Share state across components:
 
 ```tsx
-import { createStore } from "solid-js/store";
 import { createContext, useContext, ParentComponent } from "solid-js";
+import { createStore } from "solid-js/store";
 
 interface Store {
   count: number;
@@ -297,8 +297,8 @@ function StatusDisplay() {
 ### Focus State
 
 ```tsx
-import { createSignal } from "solid-js";
 import { useKeyboard } from "@opentui/solid";
+import { createSignal } from "solid-js";
 
 function FocusableForm() {
   const [focusIndex, setFocusIndex] = createSignal(0);
@@ -473,8 +473,8 @@ function Button(props: ButtonProps) {
 ### With Timeline
 
 ```tsx
-import { createSignal, onMount } from "solid-js";
 import { useTimeline } from "@opentui/solid";
+import { createSignal, onMount } from "solid-js";
 
 function AnimatedProgress() {
   const [width, setWidth] = createSignal(0);

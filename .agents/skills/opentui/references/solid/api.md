@@ -160,8 +160,8 @@ function GameControls() {
 Handle paste events. Receives a `PasteEvent` with raw bytes.
 
 ```tsx
-import { usePaste } from "@opentui/solid";
 import { decodePasteBytes } from "@opentui/core";
+import { usePaste } from "@opentui/solid";
 
 function PasteHandler() {
   usePaste((event) => {
@@ -235,8 +235,8 @@ These hooks fire when the terminal emulator window gains or loses operating syst
 Handle text selection events. Fires when the user finishes a mouse selection (mouse-up). Solid-only hook - React does not have this.
 
 ```tsx
-import { useSelectionHandler } from "@opentui/solid";
 import type { Selection } from "@opentui/core";
+import { useSelectionHandler } from "@opentui/solid";
 
 function SelectableText() {
   const [selected, setSelected] = createSignal("");
